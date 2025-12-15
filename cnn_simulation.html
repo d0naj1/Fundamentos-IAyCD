@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación Visual de Red Neuronal Convolucional (CNN)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .visualization {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+        }
+
+        .stage {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.5s;
+            border: 3px solid transparent;
+        }
+
+        .stage.active {
+            border-color: #667eea;
+            background: #f0f4ff;
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .stage-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stage-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .stage-title {
+            font-size: 1.5em;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .stage-description {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .stage-content {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .canvas-container {
+            position: relative;
+        }
+
+        canvas {
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            background: white;
+        }
+
+        .arrow {
+            font-size: 2em;
+            color: #667eea;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        .matrix {
+            display: inline-grid;
+            gap: 2px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+        }
+
+        .matrix-cell {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e3e8ff;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .matrix-cell.active {
+            background: #667eea;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .info-box {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            color: #856404;
+        }
+
+        .info-box strong {
+            color: #664d03;
+        }
+
+        .filter-showcase {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-item {
+            text-align: center;
+        }
+
+        .filter-label {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.5s;
+        }
+
+        .network-flow {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .flow-box {
+            padding: 15px 25px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-weight: bold;
+            color: #667eea;
+            min-width: 120px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .flow-box.active {
+            background: #667eea;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .neuron-layer {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .neuron {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e3e8ff;
+            border: 3px solid #667eea;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #667eea;
+            transition: all 0.3s;
+        }
+
+        .neuron.active {
+            background: #667eea;
+            color: white;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.6);
+            transform: scale(1.2);
+        }
+
+        .final-output {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .output-class {
+            padding: 20px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            text-align: center;
+            min-width: 100px;
+            transition: all 0.3s;
+        }
+
+        .output-class.winner {
+            border-color: #28a745;
+            background: #d4edda;
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(40, 167, 69, 0.4);
+        }
+
+        .probability-bar {
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .probability-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.5s;
+        }
+
+        .winner .probability-fill {
+            background: linear-gradient(90deg, #28a745 0%, #20c997 100%);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧠 Simulación de Red Neuronal Convolucional</h1>
+        <p class="subtitle">Visualización interactiva del proceso de una CNN paso a paso</p>
+
+        <div class="controls">
+            <button id="startBtn">▶️ Iniciar Simulación</button>
+            <button id="resetBtn">🔄 Reiniciar</button>
+            <button id="stepBtn" disabled>➡️ Siguiente Paso</button>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="visualization">
+            <!-- Etapa 1: Entrada -->
+            <div class="stage" id="stage1">
+                <div class="stage-header">
+                    <div class="stage-number">1</div>
+                    <div class="stage-title">Entrada de Datos (Imagen)</div>
+                </div>
+                <div class="stage-description">
+                    La imagen de entrada se representa como una matriz de píxeles. Cada píxel tiene valores RGB (0-255).
+                </div>
+                <div class="stage-content">
+                    <canvas id="inputCanvas" width="200" height="200"></canvas>
+                    <span class="arrow">→</span>
+                    <div class="matrix" id="inputMatrix"></div>
+                </div>
+                <div class="info-box">
+                    <strong>Dimensión:</strong> 28x28 píxeles (escala de grises simplificada)
+                </div>
+            </div>
+
+            <!-- Etapa 2: Convolución -->
+            <div class="stage" id="stage2">
+                <div class="stage-header">
+                    <div class="stage-number">2</div>
+                    <div class="stage-title">Capa de Convolución</div>
+                </div>
+                <div class="stage-description">
+                    Los filtros (kernels) se deslizan sobre la imagen para detectar características como bordes, texturas y patrones.
+                </div>
+                <div class="stage-content">
+                    <div class="filter-showcase">
+                        <div class="filter-item">
+                            <div class="matrix" id="filter1"></div>
+                            <div class="filter-label">Filtro: Detección de Bordes Verticales</div>
+                        </div>
+                        <div class="filter-item">
+                            <div class="matrix" id="filter2"></div>
+                            <div class="filter-label">Filtro: Detección de Bordes Horizontales</div>
+                        </div>
+                    </div>
+                </div>
+                <canvas id="convCanvas" width="180" height="180" style="margin: 20px auto; display: block;"></canvas>
+                <div class="info-box">
+                    <strong>Operación:</strong> Multiplicación elemento a elemento + suma = Mapa de características
+                </div>
+            </div>
+
+            <!-- Etapa 3: Activación -->
+            <div class="stage" id="stage3">
+                <div class="stage-header">
+                    <div class="stage-number">3</div>
+                    <div class="stage-title">Función de Activación (ReLU)</div>
+                </div>
+                <div class="stage-description">
+                    ReLU (Rectified Linear Unit) elimina valores negativos: f(x) = max(0, x). Introduce no-linealidad a la red.
+                </div>
+                <div class="stage-content">
+                    <canvas id="reluCanvas" width="180" height="180"></canvas>
+                </div>
+                <div class="info-box">
+                    <strong>Función:</strong> Valores negativos → 0, Valores positivos → sin cambio
+                </div>
+            </div>
+
+            <!-- Etapa 4: Pooling -->
+            <div class="stage" id="stage4">
+                <div class="stage-header">
+                    <div class="stage-number">4</div>
+                    <div class="stage-title">Max Pooling</div>
+                </div>
+                <div class="stage-description">
+                    Reduce las dimensiones tomando el valor máximo de cada región (2x2). Disminuye el costo computacional y controla el sobreajuste.
+                </div>
+                <div class="stage-content">
+                    <canvas id="poolCanvas" width="90" height="90"></canvas>
+                </div>
+                <div class="info-box">
+                    <strong>Reducción:</strong> Dimensión se reduce a la mitad (downsampling)
+                </div>
+            </div>
+
+            <!-- Etapa 5: Flatten -->
+            <div class="stage" id="stage5">
+                <div class="stage-header">
+                    <div class="stage-number">5</div>
+                    <div class="stage-title">Flatten (Aplanamiento)</div>
+                </div>
+                <div class="stage-description">
+                    Los mapas de características 2D se convierten en un vector 1D para alimentar las capas densas.
+                </div>
+                <div class="stage-content">
+                    <div class="network-flow" id="flattenFlow"></div>
+                </div>
+                <div class="info-box">
+                    <strong>Conversión:</strong> Matriz → Vector de características
+                </div>
+            </div>
+
+            <!-- Etapa 6: Capas Densas -->
+            <div class="stage" id="stage6">
+                <div class="stage-header">
+                    <div class="stage-number">6</div>
+                    <div class="stage-title">Capas Totalmente Conectadas</div>
+                </div>
+                <div class="stage-description">
+                    Las neuronas están completamente conectadas. Cada neurona combina todas las características extraídas.
+                </div>
+                <div class="stage-content">
+                    <div class="neuron-layer" id="denseLayer"></div>
+                </div>
+                <div class="info-box">
+                    <strong>Función:</strong> Combinar características para la clasificación final
+                </div>
+            </div>
+
+            <!-- Etapa 7: Salida -->
+            <div class="stage" id="stage7">
+                <div class="stage-header">
+                    <div class="stage-number">7</div>
+                    <div class="stage-title">Capa de Salida (Clasificación)</div>
+                </div>
+                <div class="stage-description">
+                    Softmax convierte las salidas en probabilidades. La clase con mayor probabilidad es la predicción final.
+                </div>
+                <div class="final-output" id="finalOutput"></div>
+                <div class="info-box">
+                    <strong>Resultado:</strong> La red predice la clase con mayor confianza
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Estado de la simulación
+        let currentStage = 0;
+        let isAnimating = false;
+        const totalStages = 7;
+
+        // Referencias a elementos
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const stepBtn = document.getElementById('stepBtn');
+        const progressFill = document.getElementById('progressFill');
+
+        // Canvas references
+        const inputCanvas = document.getElementById('inputCanvas');
+        const convCanvas = document.getElementById('convCanvas');
+        const reluCanvas = document.getElementById('reluCanvas');
+        const poolCanvas = document.getElementById('poolCanvas');
+
+        // Event listeners
+        startBtn.addEventListener('click', startSimulation);
+        resetBtn.addEventListener('click', resetSimulation);
+        stepBtn.addEventListener('click', nextStep);
+
+        // Inicializar
+        initialize();
+
+        function initialize() {
+            // Dibujar imagen de entrada simulada
+            drawInputImage();
+            createInputMatrix();
+            createFilters();
+            createFlattenFlow();
+            createDenseLayer();
+            createFinalOutput();
+        }
+
+        function drawInputImage() {
+            const ctx = inputCanvas.getContext('2d');
+            const size = 200;
+            
+            // Crear un patrón simple (número 7)
+            ctx.fillStyle = '#f0f0f0';
+            ctx.fillRect(0, 0, size, size);
+            
+            ctx.fillStyle = '#333';
+            ctx.fillRect(40, 40, 120, 20);
+            ctx.fillRect(140, 40, 20, 60);
+            ctx.fillRect(120, 100, 20, 60);
+        }
+
+        function createInputMatrix() {
+            const matrix = document.getElementById('inputMatrix');
+            matrix.style.gridTemplateColumns = 'repeat(8, 1fr)';
+            
+            const values = [
+                [0, 0, 1, 1, 1, 1, 0, 0],
+                [0, 0, 1, 1, 1, 1, 0, 0],
+                [0, 0, 0, 0, 1, 1, 0, 0],
+                [0, 0, 0, 0, 1, 1, 0, 0],
+                [0, 0, 0, 1, 1, 0, 0, 0],
+                [0, 0, 0, 1, 1, 0, 0, 0],
+                [0, 0, 1, 1, 0, 0, 0, 0],
+                [0, 0, 1, 1, 0, 0, 0, 0]
+            ];
+            
+            for (let i = 0; i < 8; i++) {
+                for (let j = 0; j < 8; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'matrix-cell';
+                    cell.textContent = values[i][j];
+                    if (values[i][j] === 1) {
+                        cell.style.background = '#667eea';
+                        cell.style.color = 'white';
+                    }
+                    matrix.appendChild(cell);
+                }
+            }
+        }
+
+        function createFilters() {
+            // Filtro 1: Detección de bordes verticales
+            const filter1 = document.getElementById('filter1');
+            filter1.style.gridTemplateColumns = 'repeat(3, 1fr)';
+            const f1Values = [-1, 0, 1, -1, 0, 1, -1, 0, 1];
+            f1Values.forEach(val => {
+                const cell = document.createElement('div');
+                cell.className = 'matrix-cell';
+                cell.textContent = val;
+                filter1.appendChild(cell);
+            });
+
+            // Filtro 2: Detección de bordes horizontales
+            const filter2 = document.getElementById('filter2');
+            filter2.style.gridTemplateColumns = 'repeat(3, 1fr)';
+            const f2Values = [-1, -1, -1, 0, 0, 0, 1, 1, 1];
+            f2Values.forEach(val => {
+                const cell = document.createElement('div');
+                cell.className = 'matrix-cell';
+                cell.textContent = val;
+                filter2.appendChild(cell);
+            });
+        }
+
+        function createFlattenFlow() {
+            const flow = document.getElementById('flattenFlow');
+            for (let i = 0; i < 8; i++) {
+                const box = document.createElement('div');
+                box.className = 'flow-box';
+                box.textContent = `F${i + 1}`;
+                flow.appendChild(box);
+            }
+        }
+
+        function createDenseLayer() {
+            const layer = document.getElementById('denseLayer');
+            for (let i = 0; i < 6; i++) {
+                const neuron = document.createElement('div');
+                neuron.className = 'neuron';
+                neuron.textContent = 'N';
+                layer.appendChild(neuron);
+            }
+        }
+
+        function createFinalOutput() {
+            const output = document.getElementById('finalOutput');
+            const classes = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+            
+            classes.forEach((cls, idx) => {
+                const div = document.createElement('div');
+                div.className = 'output-class';
+                div.innerHTML = `
+                    <div style="font-size: 1.5em; font-weight: bold;">${cls}</div>
+                    <div class="probability-bar">
+                        <div class="probability-fill" id="prob${idx}" style="width: 0%"></div>
+                    </div>
+                    <div id="probText${idx}" style="margin-top: 5px; font-size: 0.9em;">0%</div>
+                `;
+                output.appendChild(div);
+            });
+        }
+
+        function startSimulation() {
+            if (isAnimating) return;
+            isAnimating = true;
+            startBtn.disabled = true;
+            stepBtn.disabled = false;
+            currentStage = 0;
+            nextStep();
+        }
+
+        function nextStep() {
+            if (currentStage >= totalStages) {
+                stepBtn.disabled = true;
+                return;
+            }
+
+            currentStage++;
+            updateProgress();
+            activateStage(currentStage);
+            
+            // Ejecutar animación específica de cada etapa
+            switch(currentStage) {
+                case 1:
+                    animateStage1();
+                    break;
+                case 2:
+                    animateStage2();
+                    break;
+                case 3:
+                    animateStage3();
+                    break;
+                case 4:
+                    animateStage4();
+                    break;
+                case 5:
+                    animateStage5();
+                    break;
+                case 6:
+                    animateStage6();
+                    break;
+                case 7:
+                    animateStage7();
+                    break;
+            }
+        }
+
+        function updateProgress() {
+            const progress = (currentStage / totalStages) * 100;
+            progressFill.style.width = progress + '%';
+        }
+
+        function activateStage(stage) {
+            document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+            const stageElement = document.getElementById(`stage${stage}`);
+            stageElement.classList.add('active');
+            stageElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function animateStage1() {
+            // Animar matriz de entrada
+            const cells = document.querySelectorAll('#inputMatrix .matrix-cell');
+            cells.forEach((cell, idx) => {
+                setTimeout(() => {
+                    cell.classList.add('active');
+                    setTimeout(() => cell.classList.remove('active'), 300);
+                }, idx * 30);
+            });
+        }
+
+        function animateStage2() {
+            const ctx = convCanvas.getContext('2d');
+            ctx.fillStyle = '#f0f0f0';
+            ctx.fillRect(0, 0, 180, 180);
+            
+            // Simular mapa de características
+            let x = 0, y = 0;
+            const interval = setInterval(() => {
+                const intensity = Math.random();
+                ctx.fillStyle = `rgba(102, 126, 234, ${intensity})`;
+                ctx.fillRect(x * 20, y * 20, 20, 20);
+                
+                x++;
+                if (x >= 9) {
+                    x = 0;
+                    y++;
+                }
+                if (y >= 9) {
+                    clearInterval(interval);
+                }
+            }, 50);
+        }
+
+        function animateStage3() {
+            const ctx = reluCanvas.getContext('2d');
+            ctx.fillStyle = '#f0f0f0';
+            ctx.fillRect(0, 0, 180, 180);
+            
+            // Aplicar ReLU (eliminar negativos)
+            let x = 0, y = 0;
+            const interval = setInterval(() => {
+                const value = Math.random() - 0.3; // Algunos negativos
+                if (value > 0) {
+                    ctx.fillStyle = `rgba(102, 126, 234, ${value})`;
+                    ctx.fillRect(x * 20, y * 20, 20, 20);
+                }
+                
+                x++;
+                if (x >= 9) {
+                    x = 0;
+                    y++;
+                }
+                if (y >= 9) {
+                    clearInterval(interval);
+                }
+            }, 40);
+        }
+
+        function animateStage4() {
+            const ctx = poolCanvas.getContext('2d');
+            ctx.fillStyle = '#f0f0f0';
+            ctx.fillRect(0, 0, 90, 90);
+            
+            // Max pooling: reducir dimensiones
+            for (let i = 0; i < 4; i++) {
+                for (let j = 0; j < 4; j++) {
+                    setTimeout(() => {
+                        const intensity = Math.random() * 0.7 + 0.3;
+                        ctx.fillStyle = `rgba(102, 126, 234, ${intensity})`;
+                        ctx.fillRect(j * 22, i * 22, 22, 22);
+                    }, (i * 4 + j) * 100);
+                }
+            }
+        }
+
+        function animateStage5() {
+            const boxes = document.querySelectorAll('#flattenFlow .flow-box');
+            boxes.forEach((box, idx) => {
+                setTimeout(() => {
+                    box.classList.add('active');
+                    setTimeout(() => box.classList.remove('active'), 400);
+                }, idx * 150);
+            });
+        }
+
+        function animateStage6() {
+            const neurons = document.querySelectorAll('#denseLayer .neuron');
+            neurons.forEach((neuron, idx) => {
+                setTimeout(() => {
+                    neuron.classList.add('active');
+                    setTimeout(() => neuron.classList.remove('active'), 500);
+                }, idx * 200);
+            });
+        }
+
+        function animateStage7() {
+            // Generar probabilidades aleatorias
+            const probabilities = Array.from({length: 10}, () => Math.random());
+            const sum = probabilities.reduce((a, b) => a + b, 0);
+            const normalized = probabilities.map(p => p / sum);
+            
+            // Encontrar el ganador (clase 7 tiene mayor probabilidad)
+            normalized[7] = Math.max(...normalized) + 0.1;
+            const maxIdx = normalized.indexOf(Math.max(...normalized));
+            
+            // Animar probabilidades
+            normalized.forEach((prob, idx) => {
+                setTimeout(() => {
+                    const percentage = (prob * 100).toFixed(1);
+                    document.getElementById(`prob${idx}`).style.width = percentage + '%';
+                    document.getElementById(`probText${idx}`).textContent = percentage + '%';
+                    
+                    if (idx === maxIdx) {
+                        document.querySelectorAll('.output-class')[idx].classList.add('winner');
+                    }
+                }, idx * 100);
+            });
+        }
+
+        function resetSimulation() {
+            currentStage = 0;
+            isAnimating = false;
+            startBtn.disabled = false;
+            stepBtn.disabled = true;
+            progressFill.style.width = '0%';
+            
+            document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.output-class').forEach(c => c.classList.remove('winner'));
+            document.querySelectorAll('.probability-fill').forEach(p => p.style.width = '0%');
+            document.querySelectorAll('[id^="probText"]').forEach(t => t.textContent = '0%');
+            
+            // Limpiar canvas
+            [convCanvas, reluCanvas, poolCanvas].forEach(canvas => {
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            });
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
